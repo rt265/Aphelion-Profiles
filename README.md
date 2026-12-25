@@ -1,30 +1,15 @@
 # Aphelion Profiles
 
-A rewrite of the ROM's legacy **Kernel Profiles** app (`com.oneuix.kernel`) for the native
-Aphelion kernel profile interface introduced in **Aphelion v1.9.0**:
+A kernel profiles manager app for the native Aphelion kernel profile interface introduced in **Aphelion v1.9.0**:
 
 ```
 /sys/kernel/aphelion_profile/mode
 /sys/kernel/aphelion_profile/status
 ```
 
-- Package: `com.rt265.aphelionprofiles`
-- Label: **Aphelion Profiles**
-- APK: built locally as `AphelionProfiles.apk` by `./build.sh` (not tracked in git)
-- Preview: [`docs/screenshot.png`](docs/screenshot.png)
+This app is inspired by Kernel Profiles from XuxOne's MuktoX 1.0 ROM.
 
-## Why the old app is outdated
-
-The old `com.oneuix.kernel` app only sets `persist.sys.oneuix.kprofile` and lets the ROM's
-root script `oneuiport_kprofile.sh` write a few sysctls. It only knows Battery / Balanced /
-Performance, and on the current kernel it fights the native profile driver:
-
-- `oneuiport_perf.sh` rewrites `vfs_cache_pressure=100`, `stat_interval=10`,
-  `dirty_writeback_centisecs=1500` at boot, so `status` can report `profile=balanced` while
-  the live values are something else.
-- `oneuiport_kprofile.sh` writes `/proc/sys/kernel/sched_pelt_multiplier` directly, bypassing
-  the profile driver's PELT, sugov_ext margins, GED DCS and VM state.
-- The native `gaming` profile (PELT 8 ms + 25/25/25 margins + GED DCS off) was not reachable.
+> I maintained this app for my own use. It may be not stable.
 
 ## What this app does
 
@@ -80,10 +65,7 @@ The script defaults to the local Android SDK at
 adb install -r AphelionProfiles.apk
 ```
 
-Root is required only for applying a profile. On this tablet (BakaSU/KernelSU) the app was
-granted `ROOT` automatically; if the status line says `Root: not granted`, open
-**BakaSU Manager → 超级用户 / Superuser** and enable it for **Aphelion Profiles** (tapping the
-status line opens the manager). Until then the app still displays live status and telemetry.
+Root is required only for applying a profile.
 
 ## Source layout
 
@@ -125,3 +107,7 @@ Verified on the tablet (TB375FC, Android 17, kernel `6.1.196-aphelion-v1.9.0+`) 
   with no scheduler warning spam.
 - Low-battery (<20 %) and 00:00–07:00 rule firing were exercised through state logic and alarm
   scheduling rather than by draining the battery or changing the clock.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for detail.
