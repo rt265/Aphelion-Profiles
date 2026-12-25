@@ -26,7 +26,7 @@ This app is inspired by Kernel Profiles from XuxOne's MuktoX 1.0 ROM.
 - **Boot / update restore**: re-applies the saved profile after boot or app update, including
   a backup pass after ROM boot scripts have run. If the kernel driver is already on the same
   profile but its values drifted, it forces a full re-apply.
-- **Automation** (migrated from the old app's settings on first launch):
+- **Automation**:
   - Gaming while playing: watches the ROM's `sys.oneuiport.game_front` property through a
     lightweight foreground service (`GameWatchService`, native property read) and applies the
     Gaming profile while a game is on screen, then returns to your profile/active rule.
@@ -55,9 +55,6 @@ This app is inspired by Kernel Profiles from XuxOne's MuktoX 1.0 ROM.
     `oneuiport_kprofile.sh` path, and keeps `persist.sys.oneuix.kprofile` in sync for the
     ROM's extra tuning (uclamp, cpuset, refresh-rate cap, read-ahead, freezer). Gaming maps to
     Performance there. Legacy automation in that script is disabled so it cannot overwrite PELT.
-  - The old `com.oneuix.kernel` app is left installed for its unrelated extras (Ad-block DNS,
-    App lock, Now Bar, Tile windows). Its profile/automation switches should no longer be
-    used for kernel profiles.
 
 ## Build
 
@@ -113,10 +110,6 @@ Verified on the tablet (TB375FC, Android 17, kernel `6.1.196-aphelion-v1.9.0+`) 
 
 - All four profiles applied through the UI; `/sys/kernel/aphelion_profile/status` and the
   live sysctls matched the kernel table after each switch.
-- Legacy prop mapping: Gaming → `persist.sys.oneuix.kprofile=performance`; old script
-  automation disabled (`kprofile_auto=0`, rules cleared).
-- Drift created by the old app (switch to Balanced → PELT 2 while kernel profile stays Gaming)
-  was detected as `Gaming • Drift`; **Re-apply** restored PELT 4 / vfs 25 / vmstat 20 / dirty 5 s.
 - Boot restore tested via `MY_PACKAGE_REPLACED` and a real physical reboot: after boot the
   kernel starts Balanced (with ROM-overridden values), then `BOOT_COMPLETED` restores
   Performance within ~0.5 s (`restore -> performance (was balanced, drift=true)`), and the ROM
