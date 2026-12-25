@@ -1,0 +1,11 @@
+# Build output and local signing material
+/build/
+/signing/
+/AphelionProfiles.apk
+*.apk
+*.idsig
+
+# Editor / OS noise
+.DS_Store
+*.swp
+*~
