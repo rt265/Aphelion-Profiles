@@ -184,8 +184,13 @@ final class Automation {
         }
     }
 
-    /** The ROM's oneuiport_kprofile.sh owns the thermal-aware 144 Hz apply/restore logic. */
+    /** On the OneUI-port ROM, oneuiport_kprofile.sh owns the thermal-aware 144 Hz logic. */
     static void syncGame144(Context context, boolean enabled) {
+        if (!Refresh144.hasRomScript()) {
+            Log.d(TAG, "game_144 -> " + (enabled ? "1" : "0") + " (direct refresh fallback)");
+            triggerCheck(context);
+            return;
+        }
         final String value = enabled ? "1" : "0";
         Thread t = new Thread(() -> {
             Shell.Result r = Shell.root("setprop persist.sys.oneuix.game_144 " + value + "\necho __KP_OK__\n");
@@ -201,6 +206,7 @@ final class Automation {
         try {
             migrateIfNeeded(app);
             State st = evaluate(app, true);
+            Refresh144.sync(app);
             Profiles.Status s = Profiles.readStatus();
             if (s.available) {
                 int idx = Profiles.index(st.target);
@@ -229,6 +235,7 @@ final class Automation {
         try {
             migrateIfNeeded(app);
             State st = evaluate(app, true);
+            Refresh144.sync(app);
             Profiles.Status s = Profiles.readStatus();
             SharedPreferences p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             boolean handoff = p.getBoolean(K_HANDOFF, false);

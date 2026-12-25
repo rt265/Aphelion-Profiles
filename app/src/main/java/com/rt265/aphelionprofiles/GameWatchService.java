@@ -9,12 +9,13 @@ import android.content.Intent;
 import android.os.IBinder;
 import android.util.Log;
 
-/** Foreground watcher for sys.oneuiport.game_front while game automation is enabled. */
+/** Foreground watcher for the foreground game state while game automation is enabled. */
 public class GameWatchService extends Service {
     private static final String TAG = "AphelionProfiles";
     private static final String CHANNEL = "game_watch";
     private static final int NOTIF_ID = 4202;
-    private static final long POLL_MS = 1000L;
+    private static final long ROM_POLL_MS = 1000L;
+    private static final long FALLBACK_POLL_MS = 1500L;
 
     private volatile boolean running;
     private Thread worker;
@@ -57,22 +58,66 @@ public class GameWatchService extends Service {
     }
 
     private void watchLoop() {
-        String last = GameDetect.readGameFront();
-        GameDetect.setGameFront("1".equals(last));
-        Log.d(TAG, "game watch initial game_front=" + last);
+        boolean useRom = GameDetect.hasRomGameProperty();
+        Log.d(TAG, "game watch mode=" + (useRom ? "rom-prop" : "usage-stats")
+                + " refresh=" + (Refresh144.hasRomScript() ? "rom-script" : "direct"));
+        if (!useRom) {
+            boolean granted = GameClassifier.ensureUsageAccess(this);
+            Log.d(TAG, "usage access granted=" + granted);
+        }
+
+        String lastPkg = "";
+        boolean game;
+        if (useRom) {
+            game = "1".equals(GameDetect.readGameFront());
+        } else {
+            lastPkg = GameClassifier.foregroundPackage(this);
+            game = GameClassifier.isGame(this, lastPkg);
+        }
+        GameDetect.setGameFront(game);
+        Log.d(TAG, "game watch initial game=" + (game ? "1" : "0")
+                + (useRom ? "" : " pkg=" + lastPkg));
         Automation.runCheck(this);
+
+        int misses = 0;
         while (running) {
             try {
-                Thread.sleep(POLL_MS);
+                Thread.sleep(useRom ? ROM_POLL_MS : FALLBACK_POLL_MS);
             } catch (InterruptedException e) {
                 break;
             }
-            String cur = GameDetect.readGameFront();
-            GameDetect.setGameFront("1".equals(cur));
-            if (!cur.equals(last)) {
-                last = cur;
-                Log.d(TAG, "game_front -> " + cur);
-                Automation.runCheck(this);
+            if (useRom) {
+                boolean cur = "1".equals(GameDetect.readGameFront());
+                if (cur != game) {
+                    game = cur;
+                    GameDetect.setGameFront(cur);
+                    Log.d(TAG, "game_front -> " + (cur ? "1" : "0"));
+                    Automation.runCheck(this);
+                }
+            } else {
+                String pkg = GameClassifier.foregroundPackage(this);
+                boolean raw = GameClassifier.isGame(this, pkg);
+                if (raw) {
+                    misses = 0;
+                    if (!game) {
+                        game = true;
+                        lastPkg = pkg;
+                        GameDetect.setGameFront(true);
+                        Log.d(TAG, "usage game -> " + pkg);
+                        Automation.runCheck(this);
+                    }
+                } else if (game) {
+                    // Brief switches (e.g. a notification shade or launcher bounce)
+                    // must not flap the profile.
+                    misses++;
+                    if (misses >= 2) {
+                        game = false;
+                        misses = 0;
+                        GameDetect.setGameFront(false);
+                        Log.d(TAG, "usage game -> none");
+                        Automation.runCheck(this);
+                    }
+                }
             }
         }
     }

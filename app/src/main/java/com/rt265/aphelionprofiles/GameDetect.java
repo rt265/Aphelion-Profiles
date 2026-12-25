@@ -41,6 +41,11 @@ final class GameDetect {
         return readRaw("sys.oneuiport.game_front", "0");
     }
 
+    /** True when the ROM exposes its own game detector property. */
+    static boolean hasRomGameProperty() {
+        return !readRaw("sys.oneuiport.game_front", "").isEmpty();
+    }
+
     static boolean isGameFront() {
         return gameFront;
     }

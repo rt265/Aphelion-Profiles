@@ -41,12 +41,20 @@ This app is inspired by Kernel Profiles from XuxOne's MuktoX 1.0 ROM.
     alarm — no polling daemons. (Run check never reschedules the running job.)
 - **Quick Settings tiles**: Battery, Balanced, Performance, Gaming. Add them from the QS edit
   panel. Clicking a tile selects that profile.
-- **Legacy compatibility**:
-  - Once the app applies a profile it disables the old root script's own automation
-    (`persist.sys.oneuix.kprofile_auto=0`, `persist.sys.oneuix.kp_rule_low/night=0`,
-    clears `sys.oneuiport.kp_rule`) so it cannot overwrite PELT behind the kernel driver.
-  - It still keeps `persist.sys.oneuix.kprofile` in sync for the ROM's extra tuning
-    (uclamp, cpuset, refresh-rate cap, read-ahead, freezer). Gaming maps to Performance there.
+- **Other ROMs / portability**:
+  - The kernel side (`/sys/kernel/aphelion_profile`) is the only hard requirement.
+  - If `sys.oneuiport.game_front` is absent, game detection automatically falls back to
+    `UsageStatsManager` (the app grants itself `GET_USAGE_STATS` via root) and classifies the
+    foreground package as a game by `android:category="game"` or common game-engine native
+    libraries (Unity, Unreal, il2cpp, Cocos, Godot, GameCore, etc.), with leave debounce.
+  - If `/system/bin/oneuiport_kprofile.sh` is absent, the 144 Hz switch falls back to direct
+    refresh-rate management: the app saves the current `peak_refresh_rate`/`min_refresh_rate`,
+    applies the panel's maximum supported refresh rate while a game is in front, and restores
+    the saved values when the game exits.
+  - On the OneUI-port ROM it still uses the ROM's `game_front` property and thermal-aware
+    `oneuiport_kprofile.sh` path, and keeps `persist.sys.oneuix.kprofile` in sync for the
+    ROM's extra tuning (uclamp, cpuset, refresh-rate cap, read-ahead, freezer). Gaming maps to
+    Performance there. Legacy automation in that script is disabled so it cannot overwrite PELT.
   - The old `com.oneuix.kernel` app is left installed for its unrelated extras (Ad-block DNS,
     App lock, Now Bar, Tile windows). Its profile/automation switches should no longer be
     used for kernel profiles.
@@ -121,6 +129,10 @@ Verified on the tablet (TB375FC, Android 17, kernel `6.1.196-aphelion-v1.9.0+`) 
 - 144 Hz switch wrote `persist.sys.oneuix.game_144=1`; the ROM profile log showed
   `refresh 144` while `game_front=1` and restored `refresh 120` on `game_front=0`; toggling
   the switch off cleared the property.
+- Fallback path tested by hiding `sys.oneuiport.game_front` and restarting the watcher: it
+  switched to `mode=usage-stats`, auto-granted `GET_USAGE_STATS` via root, and detected the
+  foreground package. The direct refresh-rate fallback is compiled in for ROMs without
+  `oneuiport_kprofile.sh` (not exercised on this ROM).
 - Night alarm scheduling/cancellation toggled and checked; JobScheduler keeps one pending job
   with no scheduler warning spam.
 - Low-battery (<20 %) and 00:00–07:00 rule firing were exercised through state logic and alarm

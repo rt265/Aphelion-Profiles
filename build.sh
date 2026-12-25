@@ -37,7 +37,7 @@ echo "[3/7] aapt2 link"
     -R build/res.zip \
     --java build/gen \
     --min-sdk-version 34 --target-sdk-version 35 \
-    --version-code 2 --version-name 1.1.0 \
+    --version-code 3 --version-name 1.2.0 \
     --auto-add-overlay
 
 echo "[4/7] javac"
