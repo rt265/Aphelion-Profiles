@@ -61,8 +61,10 @@ public class MainActivity extends Activity {
     TextView liveTemps;
     TextView liveClocks;
     TextView livePower;
+    Switch gameAutoSw;
     Switch lowSw;
     Switch nightSw;
+    Switch game144Sw;
     final RadioButton[] radios = new RadioButton[4];
     final ImageView[] icons = new ImageView[4];
     final TextView[] tags = new TextView[4];
@@ -200,6 +202,11 @@ public class MainActivity extends Activity {
         // ---- Automation ----
         content.addView(header("Automation"));
         LinearLayout autoCard = cardView();
+        gameAutoSw = new Switch(this);
+        autoCard.addView(switchRow("Gaming while playing",
+                "Uses the Gaming profile while a game is on screen, then returns to your profile.",
+                gameAutoSw, Automation.K_GAME_AUTO));
+        autoCard.addView(div0());
         lowSw = new Switch(this);
         autoCard.addView(switchRow("Battery when low",
                 "Below 20 % and not charging, Battery is used until you plug in.", lowSw, Automation.K_RULE_LOW));
@@ -207,6 +214,11 @@ public class MainActivity extends Activity {
         nightSw = new Switch(this);
         autoCard.addView(switchRow("Battery at night",
                 "From 00:00 to 07:00.", nightSw, Automation.K_RULE_NIGHT));
+        autoCard.addView(div0());
+        game144Sw = new Switch(this);
+        autoCard.addView(switchRow("144 Hz in games",
+                "Games run at the panel's highest refresh rate, everything else keeps your setting.",
+                game144Sw, Automation.K_GAME_144));
         content.addView(autoCard, lp(0));
 
         scrollView.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -243,6 +255,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Automation.syncGameWatch(this);
         h.removeCallbacks(tick);
         h.post(tick);
         if (!rootChecked || !rootOk || pendingInitialSync || pendingGrantApply) {
@@ -350,10 +363,15 @@ public class MainActivity extends Activity {
         }
         int id = s.profileId;
         int targetIdx = Profiles.index(st.target);
+        boolean gameActive = st.game;
+        boolean gameShown = false;
         boolean ruleActive = !st.rule.isEmpty() && !st.paused;
         boolean ruleShown = false;
         String suffix = "";
-        if (ruleActive && id == targetIdx) {
+        if (gameActive && id == targetIdx) {
+            suffix = " • Game";
+            gameShown = true;
+        } else if (ruleActive && id == targetIdx) {
             suffix = " • " + ("low".equals(st.rule) ? "Low battery" : "Night");
             ruleShown = true;
         } else if (st.paused && id == targetIdx) {
@@ -365,7 +383,11 @@ public class MainActivity extends Activity {
 
         String note;
         String choiceName = Profiles.NAMES[Math.max(0, Profiles.index(st.choice))];
-        if (ruleActive && ruleShown) {
+        if (gameActive && gameShown) {
+            note = "Back to " + choiceName + " when you leave the game.";
+        } else if (gameActive) {
+            note = "Switching to Gaming (game on screen)…";
+        } else if (ruleActive && ruleShown) {
             if ("low".equals(st.rule)) {
                 note = "Back to " + choiceName + " when you charge or go above 20 %.";
             } else {
@@ -429,6 +451,7 @@ public class MainActivity extends Activity {
         int choiceIdx = Profiles.index(st.choice);
         int activeIdx = s.available ? s.profileId : -1;
         int targetIdx = Profiles.index(st.target);
+        boolean gameActive = st.game;
         boolean ruleActive = !st.rule.isEmpty() && !st.paused;
         for (int i = 0; i < 4; i++) {
             boolean active = i == activeIdx;
@@ -437,7 +460,9 @@ public class MainActivity extends Activity {
             icons[i].setColorFilter(active ? accent : fg2);
             String tag = "";
             if (active) {
-                if (ruleActive && i == targetIdx) {
+                if (gameActive && i == targetIdx) {
+                    tag = "Active now • Game";
+                } else if (ruleActive && i == targetIdx) {
                     tag = "Active now • " + ("low".equals(st.rule) ? "Low battery" : "Night");
                 } else if (st.paused && i == targetIdx) {
                     tag = "Active now • Manual";
@@ -447,8 +472,8 @@ public class MainActivity extends Activity {
                     tag = "Active now";
                 }
             } else if (choice) {
-                if (!st.rule.isEmpty()) {
-                    tag = st.paused ? "Your choice (rule paused)" : "Your choice";
+                if (gameActive || !st.rule.isEmpty()) {
+                    tag = (st.paused && !gameActive) ? "Your choice (rule paused)" : "Your choice";
                 } else {
                     tag = "Selected";
                 }
@@ -460,8 +485,10 @@ public class MainActivity extends Activity {
 
     void updateAutoUi(Automation.State st) {
         updatingUi = true;
+        gameAutoSw.setChecked(st.gameAuto);
         lowSw.setChecked(st.lowRule);
         nightSw.setChecked(st.nightRule);
+        game144Sw.setChecked(st.game144);
         updatingUi = false;
     }
 
@@ -588,6 +615,11 @@ public class MainActivity extends Activity {
         row.addView(vtext(title, sub), new LinearLayout.LayoutParams(0, -2, 1f));
         sw.setOnCheckedChangeListener((CompoundButton buttonView, boolean checked) -> {
             if (updatingUi) return;
+            if (Automation.K_GAME_AUTO.equals(key) && checked
+                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 91);
+            }
             Automation.setRule(this, key, checked);
             refreshAll();
             Automation.triggerCheck(this);

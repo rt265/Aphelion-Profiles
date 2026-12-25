@@ -27,9 +27,16 @@ This app is inspired by Kernel Profiles from XuxOne's MuktoX 1.0 ROM.
   a backup pass after ROM boot scripts have run. If the kernel driver is already on the same
   profile but its values drifted, it forces a full re-apply.
 - **Automation** (migrated from the old app's settings on first launch):
+  - Gaming while playing: watches the ROM's `sys.oneuiport.game_front` property through a
+    lightweight foreground service (`GameWatchService`, native property read) and applies the
+    Gaming profile while a game is on screen, then returns to your profile/active rule.
   - Battery when low: below 20 % and not charging → Battery until charging/above 20 %.
   - Battery at night: 00:00–07:00 → Battery.
-  - A manual pick while a rule is active wins until that rule ends.
+  - 144 Hz in games: toggles `persist.sys.oneuix.game_144`; the ROM's thermal-aware
+    `oneuiport_kprofile.sh` forces the panel to 144 Hz while a game is in front and restores
+    your normal refresh-rate setting when the game exits.
+  - A manual pick while a rule is active wins until that rule ends; game detection wins while
+    the game stays on screen.
   - Uses a 15-minute persisted `JobScheduler` job, battery/power broadcasts and a 00:00/07:00
     alarm — no polling daemons. (Run check never reschedules the running job.)
 - **Quick Settings tiles**: Battery, Balanced, Performance, Gaming. Add them from the QS edit
@@ -54,10 +61,11 @@ cd ~/Aphelion-Profiles
 ```
 
 The script defaults to the local Android SDK at
-`/mnt/c/Users/21727/AppData/Local/Android/Sdk`; override with `ANDROID_SDK`,
-`ANDROID_BUILD_TOOLS` or `ANDROID_PLATFORM` if needed. It generates
-`signing/debug.keystore` on first run, builds `build/AphelionProfiles.apk`, copies it to
-`AphelionProfiles.apk`, and verifies the signature (v3).
+`/mnt/c/Users/21727/AppData/Local/Android/Sdk` and NDK `28.2.13676358`; override with
+`ANDROID_SDK`, `ANDROID_BUILD_TOOLS`, `ANDROID_PLATFORM` or `ANDROID_NDK` if needed. It
+compiles the tiny `libkpwatch.so` property helper, generates `signing/debug.keystore` on
+first run, builds `build/AphelionProfiles.apk`, copies it to `AphelionProfiles.apk`, and
+verifies the signature (v3).
 
 ## Install
 
@@ -73,9 +81,10 @@ Root is required only for applying a profile.
 app/src/main/
   AndroidManifest.xml
   java/com/rt265/aphelionprofiles/   # Java sources (framework-only, no AndroidX)
+  jni/kpwatch.c                      # Native sys.oneuiport.game_front reader
   res/drawable/                      # Vector icons
   res/values/strings.xml
-build.sh                             # aapt2 + javac + d8 + zipalign + apksigner
+build.sh                             # NDK clang + aapt2 + javac + d8 + zipalign + apksigner
 docs/screenshot.png                  # UI preview
 ```
 
@@ -83,7 +92,8 @@ docs/screenshot.png                  # UI preview
 | --- | --- |
 | `app/src/main/java/.../Profiles.java` | Kernel sysfs parsing, profile table, drift detection, root apply script |
 | `app/src/main/java/.../Shell.java` | Process helper and KernelSU `su` invocation |
-| `app/src/main/java/.../Automation.java` | Rules, prefs migration, legacy handoff, boot restore, scheduling |
+| `app/src/main/java/.../Automation.java` | Rules, game auto, 144 Hz switch, prefs migration, boot restore, scheduling |
+| `app/src/main/java/.../GameDetect.java`, `GameWatchService.java`, `jni/kpwatch.c` | ROM `game_front` detection and foreground watcher |
 | `app/src/main/java/.../MainActivity.java` | Programmatic OneUI-style UI |
 | `app/src/main/java/.../ProfileTile.java` + 4 tile classes | Quick Settings tiles |
 | `app/src/main/java/.../BootReceiver.java`, `RestoreReceiver.java`, `RuleReceiver.java`, `AutomationJobService.java` | Restore and automation entry points |
@@ -103,6 +113,14 @@ Verified on the tablet (TB375FC, Android 17, kernel `6.1.196-aphelion-v1.9.0+`) 
   kernel starts Balanced (with ROM-overridden values), then `BOOT_COMPLETED` restores
   Performance within ~0.5 s (`restore -> performance (was balanced, drift=true)`), and the ROM
   boot script later ran with matching Performance parameters without causing drift.
+- Game automation tested by toggling `sys.oneuiport.game_front`: `1` switched the kernel to
+  Gaming (PELT ×4 / vfs 25) and `0` returned to Performance within ~1.3 s; disabling the switch
+  stopped the watcher service and left the profile unchanged on `game_front=1`. After a
+  physical reboot and unlock, `BootReceiver` restored Performance and started the foreground
+  watcher (`game watch started (native=true)`).
+- 144 Hz switch wrote `persist.sys.oneuix.game_144=1`; the ROM profile log showed
+  `refresh 144` while `game_front=1` and restored `refresh 120` on `game_front=0`; toggling
+  the switch off cleared the property.
 - Night alarm scheduling/cancellation toggled and checked; JobScheduler keeps one pending job
   with no scheduler warning spam.
 - Low-battery (<20 %) and 00:00–07:00 rule firing were exercised through state logic and alarm

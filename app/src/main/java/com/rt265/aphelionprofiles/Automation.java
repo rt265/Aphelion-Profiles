@@ -19,6 +19,8 @@ final class Automation {
     static final String K_CHOICE = "choice";
     static final String K_RULE_LOW = "rule_low";
     static final String K_RULE_NIGHT = "rule_night";
+    static final String K_GAME_AUTO = "game_auto";
+    static final String K_GAME_144 = "game_144";
     static final String K_RULE_STATE = "rule_state";
     static final String K_RULE_PAUSED = "rule_paused";
     static final String K_MIGRATED = "migrated";
@@ -37,6 +39,9 @@ final class Automation {
         boolean paused;
         boolean lowRule;
         boolean nightRule;
+        boolean gameAuto;
+        boolean game144;
+        boolean game;
         int battery = -1;
         boolean charging;
     }
@@ -52,10 +57,14 @@ final class Automation {
         if (idx < 0) idx = Profiles.index("balanced");
         boolean low = "1".equals(Shell.getProp("persist.sys.oneuix.kp_rule_low"));
         boolean night = "1".equals(Shell.getProp("persist.sys.oneuix.kp_rule_night"));
+        boolean gameAuto = !"0".equals(Shell.getProp("persist.sys.oneuix.kprofile_auto"));
+        boolean game144 = "1".equals(Shell.getProp("persist.sys.oneuix.game_144"));
         p.edit()
                 .putString(K_CHOICE, Profiles.IDS[idx])
                 .putBoolean(K_RULE_LOW, low)
                 .putBoolean(K_RULE_NIGHT, night)
+                .putBoolean(K_GAME_AUTO, gameAuto)
+                .putBoolean(K_GAME_144, game144)
                 .putBoolean(K_MIGRATED, true)
                 .apply();
         return true;
@@ -67,6 +76,9 @@ final class Automation {
         if (Profiles.index(choice) < 0) choice = "balanced";
         boolean lowRule = p.getBoolean(K_RULE_LOW, false);
         boolean nightRule = p.getBoolean(K_RULE_NIGHT, false);
+        boolean gameAuto = p.getBoolean(K_GAME_AUTO, true);
+        boolean game144 = p.getBoolean(K_GAME_144, false);
+        boolean game = gameAuto && GameDetect.isGameFront();
 
         int pct = -1;
         boolean charging = false;
@@ -113,12 +125,23 @@ final class Automation {
         st.choice = choice;
         st.lowRule = lowRule;
         st.nightRule = nightRule;
+        st.gameAuto = gameAuto;
+        st.game144 = game144;
+        st.game = game;
         st.battery = pct;
         st.charging = charging;
         st.rule = rule;
         st.paused = !rule.isEmpty() && paused;
-        st.target = (!rule.isEmpty() && !paused) ? "battery" : choice;
-        st.reason = st.paused ? "manual" : (rule.isEmpty() ? "manual" : rule);
+        if (game) {
+            st.target = "gaming";
+            st.reason = "game";
+        } else if (!rule.isEmpty() && !paused) {
+            st.target = "battery";
+            st.reason = rule;
+        } else {
+            st.target = choice;
+            st.reason = st.paused ? "manual" : "manual";
+        }
         return st;
     }
 
@@ -136,7 +159,40 @@ final class Automation {
 
     static void setRule(Context context, String key, boolean enabled) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(key, enabled).apply();
-        syncScheduling(context);
+        if (K_GAME_AUTO.equals(key)) {
+            syncGameWatch(context);
+        } else if (K_GAME_144.equals(key)) {
+            syncGame144(context, enabled);
+        } else {
+            syncScheduling(context);
+        }
+    }
+
+    static void syncGameWatch(Context context) {
+        Context app = context.getApplicationContext();
+        boolean enabled = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(K_GAME_AUTO, true);
+        try {
+            Intent i = new Intent(app, GameWatchService.class);
+            if (enabled) {
+                app.startForegroundService(i);
+            } else {
+                app.stopService(i);
+                GameDetect.setGameFront(false);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "game watch sync failed (" + enabled + ")", t);
+        }
+    }
+
+    /** The ROM's oneuiport_kprofile.sh owns the thermal-aware 144 Hz apply/restore logic. */
+    static void syncGame144(Context context, boolean enabled) {
+        final String value = enabled ? "1" : "0";
+        Thread t = new Thread(() -> {
+            Shell.Result r = Shell.root("setprop persist.sys.oneuix.game_144 " + value + "\necho __KP_OK__\n");
+            Log.d(TAG, "game_144 -> " + value + ": "
+                    + (r.error != null ? r.error : "rc=" + r.code + " " + r.out));
+        }, "kp-game144");
+        t.start();
     }
 
     /** Re-evaluate rules and apply the kernel profile only if it differs or drifted. */
@@ -188,6 +244,7 @@ final class Automation {
                 }
             }
             syncScheduling(app);
+            syncGameWatch(app);
         } catch (Throwable t) {
             Log.w(TAG, "restore failed", t);
         }
