@@ -41,9 +41,8 @@ In version 2.0, the app is rewritten in Kotlin + Jetpack Compose with the
   - A manual pick while a rule is active wins until that rule ends; game detection wins while
     the game stays on screen.
   - Uses a 15-minute persisted `JobScheduler` job, battery/power broadcasts and a 00:00/07:00
-    alarm — no polling daemons. (Run check never reschedules the running job.)
-- **Languages**: English and Simplified Chinese, with an in-app language setting (follow
-  system, 简体中文, English).
+    alarm — no polling daemons.
+- **Languages**: English and Simplified Chinese, with an in-app language setting.
 - **Quick Settings tiles**: Battery, Balanced, Performance, Gaming. Add them from the QS edit
   panel. Clicking a tile selects that profile.
 - **Other ROMs / portability**:
@@ -71,8 +70,7 @@ mise run build
 mise run install
 ```
 
-`mise install` provides JDK 21, Gradle 9.7.1, Android SDK platform-tools, platform 37.0,
-build-tools 37.0.0 and NDK 28.2.13676358. `mise run build` builds and signs
+`mise install` provides the full development tools. `mise run build` builds and signs
 `AphelionProfiles.apk`, `mise run install` installs it on the connected device, `mise run fmt`
 formats Kotlin sources with ktlint, and `mise run check` runs `ktlintCheck` and builds the
 release APK. The first build creates `signing/debug.keystore` if it is missing. A Gradle
