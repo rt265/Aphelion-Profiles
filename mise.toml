@@ -1,0 +1,40 @@
+[tools]
+java = "21"
+gradle = "9.7.1"
+
+[tools.android-sdk]
+version = "24.0"
+packages = [
+    "platform-tools",
+    "platforms;android-37.0",
+    "build-tools;37.0.0",
+    "ndk;28.2.13676358",
+]
+
+[tasks.build]
+description = "Build the signed release APK"
+run = '''
+set -eu
+if [ ! -f signing/debug.keystore ]; then
+    mkdir -p signing
+    keytool -genkeypair -keystore signing/debug.keystore -alias aphelion \
+        -keyalg RSA -keysize 2048 -validity 10000 \
+        -storepass android -keypass android \
+        -dname "CN=Aphelion Profiles, O=rt265, C=CN" >/dev/null 2>&1
+fi
+gradle :app:assembleRelease
+cp app/build/outputs/apk/release/app-release.apk AphelionProfiles.apk
+'''
+
+[tasks.install]
+description = "Build and install the release APK on the connected device"
+depends = ["build"]
+run = "adb install -r AphelionProfiles.apk"
+
+[tasks.fmt]
+description = "Format Kotlin sources with ktlint"
+run = "gradle ktlintFormat"
+
+[tasks.check]
+description = "Check formatting and build the release APK"
+run = "gradle ktlintCheck :app:assembleRelease"

@@ -11,7 +11,8 @@ This app is inspired by Kernel Profiles from XuxOne's MuktoX 1.0 ROM.
 
 > I maintained this app for my own use. It may be not stable.
 
-In version 2.0, The UI would be rewrite with [Miuix](https://github.com/compose-miuix-ui/miuix).
+In version 2.0, the app is rewritten in Kotlin + Jetpack Compose with the
+[Miuix](https://github.com/compose-miuix-ui/miuix) UI library.
 
 ## What this app does
 
@@ -60,7 +61,20 @@ In version 2.0, The UI would be rewrite with [Miuix](https://github.com/compose-
 
 ## Build
 
-We recommand installing [mise](https://mise.jdx.dev/) to manage your development environment in CLI.
+This project uses [mise](https://mise.jdx.dev/) to manage the development environment.
+
+```bash
+ANDROID_SDK_ACCEPT_LICENSES=1 mise install
+mise run build
+mise run install
+```
+
+`mise install` provides JDK 21, Gradle 9.7.1, Android SDK platform-tools, platform 37.0,
+build-tools 37.0.0 and NDK 28.2.13676358. `mise run build` builds and signs
+`AphelionProfiles.apk`, `mise run install` installs it on the connected device, `mise run fmt`
+formats Kotlin sources with ktlint, and `mise run check` runs `ktlintCheck` and builds the
+release APK. The first build creates `signing/debug.keystore` if it is missing. A Gradle
+wrapper is also included for IDE use.
 
 ## Install
 
