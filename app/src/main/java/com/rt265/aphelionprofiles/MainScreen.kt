@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,14 +23,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -56,11 +59,11 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonLocation
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.util.Locale
 
 private val PROFILE_ICONS =
     listOf(
@@ -70,12 +73,12 @@ private val PROFILE_ICONS =
         R.drawable.ic_t_gaming,
     )
 
-private val PROFILE_DESC =
+private val PROFILE_DESC_RES =
     listOf(
-        "Slower clock ramp (PELT 32 ms), vfs 80, 30 s vmstat & writeback. sugov margins 10/15/18 %, GED DCS on.",
-        "Kernel default. PELT 16 ms, vfs 50, 20 s vmstat, 15 s writeback. Margins 15/20/23 %, GED DCS on.",
-        "Fast ramp (PELT 8 ms), vfs 35, 5 s writeback. Margins 20/23/25 %, GED DCS off.",
-        "Max ramp and margins (PELT 8 ms, 25/25/25 %), vfs 25, 5 s writeback. Margins max, GED DCS off.",
+        R.string.profile_desc_battery,
+        R.string.profile_desc_balanced,
+        R.string.profile_desc_performance,
+        R.string.profile_desc_gaming,
     )
 
 @Composable
@@ -86,6 +89,7 @@ internal fun MainScreen() {
     val state = remember(appContext) { AppState(appContext, scope) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
+    var showLanguageDialog by remember { mutableStateOf(false) }
     val permissionLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestPermission(),
@@ -139,88 +143,97 @@ internal fun MainScreen() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = "Aphelion Profiles",
-                largeTitle = "Aphelion Profiles",
-                subtitle = "Kernel ${state.kernel}  ·  native profiles",
+                title = stringResource(R.string.app_name),
+                largeTitle = stringResource(R.string.app_name),
+                subtitle = stringResource(R.string.top_bar_subtitle, state.kernel),
                 scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
     ) { padding ->
         val layoutDirection = LocalLayoutDirection.current
-        LazyColumn(
-            modifier =
-            Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding =
-            PaddingValues(
-                start = padding.calculateStartPadding(layoutDirection),
-                end = padding.calculateEndPadding(layoutDirection),
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-        ) {
-            item(key = "root") {
-                RootStatusRow(state)
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier =
+                Modifier
+                    .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                contentPadding =
+                PaddingValues(
+                    start = padding.calculateStartPadding(layoutDirection),
+                    end = padding.calculateEndPadding(layoutDirection),
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + 24.dp,
+                ),
+            ) {
+                item(key = "root") {
+                    RootStatusRow(state)
+                }
+                item(key = "running") {
+                    RunningNowCard(state)
+                }
+                item(key = "telemetry_title") {
+                    SmallTitle(stringResource(R.string.section_right_now))
+                }
+                item(key = "telemetry") {
+                    TelemetryCard(state.telemetry)
+                }
+                item(key = "profiles_title") {
+                    SmallTitle(stringResource(R.string.section_profile))
+                }
+                item(key = "profiles") {
+                    ProfilesCard(state)
+                }
+                item(key = "automation_title") {
+                    SmallTitle(stringResource(R.string.section_automation))
+                }
+                item(key = "automation") {
+                    AutomationCard(
+                        state = state,
+                        onToggle = { key, checked ->
+                            if (key == Automation.K_GAME_AUTO && checked &&
+                                appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                                PackageManager.PERMISSION_GRANTED
+                            ) {
+                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                            state.setRule(key, checked)
+                        },
+                    )
+                }
+                item(key = "language_title") {
+                    SmallTitle(stringResource(R.string.section_language))
+                }
+                item(key = "language") {
+                    LanguageCard(
+                        state = state,
+                        onClick = { showLanguageDialog = true },
+                    )
+                }
             }
-            item(key = "running") {
-                RunningNowCard(state)
-            }
-            item(key = "telemetry_title") {
-                SmallTitle("Right now")
-            }
-            item(key = "telemetry") {
-                TelemetryCard(state.telemetry)
-            }
-            item(key = "profiles_title") {
-                SmallTitle("Profile")
-            }
-            item(key = "profiles") {
-                ProfilesCard(state)
-            }
-            item(key = "automation_title") {
-                SmallTitle("Automation")
-            }
-            item(key = "automation") {
-                AutomationCard(
-                    state = state,
-                    onToggle = { key, checked ->
-                        if (key == Automation.K_GAME_AUTO && checked &&
-                            appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-                            PackageManager.PERMISSION_GRANTED
-                        ) {
-                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                        state.setRule(key, checked)
-                    },
-                )
-            }
+            ErrorDialogHost(state)
+            LanguageDialogHost(
+                show = showLanguageDialog,
+                state = state,
+                onDismiss = { showLanguageDialog = false },
+            )
         }
     }
-
-    ErrorDialogHost(state)
 }
 
 @Composable
 private fun RootStatusRow(state: AppState) {
-    val text: String
+    val textRes =
+        when {
+            !state.rootChecked -> R.string.root_checking
+            state.rootOk -> R.string.root_ready
+            else -> R.string.root_not_granted
+        }
     val color =
         when {
-            !state.rootChecked -> {
-                text = "Root: checking…"
-                MiuixTheme.colorScheme.onSurfaceVariantSummary
-            }
-
-            state.rootOk -> {
-                text = "Root: ready (KernelSU)  ·  tap to manage"
-                MiuixTheme.colorScheme.primary
-            }
-
-            else -> {
-                text = "Root: not granted  ·  tap to open BakaSU Manager"
-                MiuixTheme.colorScheme.error
-            }
+            !state.rootChecked -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+            state.rootOk -> MiuixTheme.colorScheme.primary
+            else -> MiuixTheme.colorScheme.error
         }
     Box(
         modifier =
@@ -230,7 +243,7 @@ private fun RootStatusRow(state: AppState) {
             .padding(horizontal = 28.dp, vertical = 8.dp),
     ) {
         Text(
-            text = text,
+            text = stringResource(textRes),
             style = MiuixTheme.textStyles.body2,
             fontWeight = FontWeight.Medium,
             color = color,
@@ -252,7 +265,7 @@ private fun RunningNowCard(state: AppState) {
         insideMargin = PaddingValues(16.dp),
     ) {
         Text(
-            text = "Running now",
+            text = stringResource(R.string.section_running_now),
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -291,7 +304,7 @@ private fun RunningNowCard(state: AppState) {
                 enabled = !state.busy,
                 colors = ButtonDefaults.buttonColorsPrimary(),
             ) {
-                Text(text = "Re-apply profile", style = MiuixTheme.textStyles.button)
+                Text(text = stringResource(R.string.reapply_profile), style = MiuixTheme.textStyles.button)
             }
         }
         state.applyStatus?.let { applyStatus ->
@@ -318,95 +331,115 @@ private data class StatusDisplay(
     val driftNote: String?,
 )
 
+@Composable
 private fun statusDisplay(
     s: Profiles.Status,
     st: Automation.State,
 ): StatusDisplay {
-    if (!s.available || s.profileId !in Profiles.NAMES.indices) {
+    if (!s.available || s.profileId !in Profiles.IDS.indices) {
         return StatusDisplay(
-            title = "Kernel interface not found",
-            note = "This app needs Aphelion kernel v1.9+ with /sys/kernel/aphelion_profile.",
+            title = stringResource(R.string.status_kernel_missing_title),
+            note = stringResource(R.string.status_kernel_missing_note),
             knobs = "",
             driftNote = null,
         )
     }
     val id = s.profileId
+    val profileName = stringResource(Profiles.nameRes(id))
     val targetIdx = Profiles.index(st.target)
     val gameActive = st.game
     var gameShown = false
     val ruleActive = st.rule.isNotEmpty() && !st.paused
     var ruleShown = false
-    val suffix =
+    val title =
         when {
             gameActive && id == targetIdx -> {
                 gameShown = true
-                " • Game"
+                stringResource(R.string.status_title_game, profileName)
             }
 
             ruleActive && id == targetIdx -> {
                 ruleShown = true
-                " • " + if (st.rule == "low") "Low battery" else "Night"
+                stringResource(
+                    if (st.rule == "low") R.string.status_title_low else R.string.status_title_night,
+                    profileName,
+                )
             }
 
             st.paused && id == targetIdx -> {
-                " • Manual"
+                stringResource(R.string.status_title_manual, profileName)
             }
 
             s.drift -> {
-                " • Drift"
+                stringResource(R.string.status_title_drift, profileName)
             }
 
             else -> {
-                ""
+                profileName
             }
         }
-    val title = Profiles.NAMES[id] + suffix
-    val choiceName = Profiles.NAMES[Profiles.index(st.choice).coerceAtLeast(0)]
+    val choiceName = stringResource(Profiles.nameRes(Profiles.index(st.choice).coerceAtLeast(0)))
+    val gamingName = stringResource(Profiles.nameRes(Profiles.index("gaming")))
+    val batteryName = stringResource(Profiles.nameRes(Profiles.index("battery")))
     var note =
         when {
             gameActive && gameShown -> {
-                "Back to $choiceName when you leave the game."
+                stringResource(R.string.status_note_back_game, choiceName)
             }
 
             gameActive -> {
-                "Switching to Gaming (game on screen)…"
+                stringResource(R.string.status_note_switching_gaming, gamingName)
             }
 
             ruleActive && ruleShown -> {
                 if (st.rule == "low") {
-                    "Back to $choiceName when you charge or go above 20 %."
+                    stringResource(R.string.status_note_back_charge, choiceName)
                 } else {
-                    "Back to $choiceName at 07:00."
+                    stringResource(R.string.status_note_back_morning, choiceName)
                 }
             }
 
             ruleActive -> {
-                "Switching to Battery (${if (st.rule == "low") "low battery" else "night"})…"
+                stringResource(
+                    if (st.rule == "low") R.string.status_note_switching_low else R.string.status_note_switching_night,
+                    batteryName,
+                )
             }
 
             st.paused -> {
-                "A ${if (st.rule == "low") "low-battery" else "night"}" +
-                    " rule is active; your pick wins until the rule ends."
+                stringResource(
+                    if (st.rule == "low") R.string.status_note_paused_low else R.string.status_note_paused_night,
+                )
             }
 
             else -> {
-                "Native kernel profile active."
+                stringResource(R.string.status_note_native_active)
             }
         }
     if (s.drift) {
-        note += " Another tweaker/script has overridden the live values."
+        note += stringResource(R.string.status_note_overridden)
     }
     val knobs =
-        "PELT ×${s.peltMult} (${Profiles.halfLife(s.peltMult)})" +
-            "  ·  vfs_cache_pressure ${s.vfs}\n" +
-            "vmstat ${s.vmstat} s  ·  dirty_writeback ${Profiles.seconds(s.dirty)}" +
-            "  ·  pelt_rc ${s.peltRc}"
+        stringResource(
+            R.string.status_knobs,
+            s.peltMult,
+            Profiles.halfLife(s.peltMult),
+            s.vfs,
+            s.vmstat,
+            Profiles.seconds(s.dirty),
+            s.peltRc,
+        )
     val driftNote =
         if (s.drift) {
-            "Expected for ${Profiles.NAMES[id]}:  PELT ×${Profiles.PELT[id]}" +
-                " (${Profiles.halfLife(Profiles.PELT[id])}), vfs ${Profiles.VFS[id]}" +
-                ", vmstat ${Profiles.VMSTAT[id]} s, dirty ${Profiles.seconds(Profiles.DIRTY[id])}." +
-                " Tap Re-apply to restore."
+            stringResource(
+                R.string.status_drift_expected,
+                profileName,
+                Profiles.PELT[id],
+                Profiles.halfLife(Profiles.PELT[id]),
+                Profiles.VFS[id],
+                Profiles.VMSTAT[id],
+                Profiles.seconds(Profiles.DIRTY[id]),
+            )
         } else {
             null
         }
@@ -424,12 +457,12 @@ private fun TelemetryCard(telemetry: Live.Telemetry) {
         insideMargin = PaddingValues(16.dp),
     ) {
         Text(
-            text = "CPU ${deg(telemetry.cpuTemp)}     Battery ${deg(telemetry.battTemp)}",
+            text = stringResource(R.string.telemetry_temps, deg(telemetry.cpuTemp), deg(telemetry.battTemp)),
             style = MiuixTheme.textStyles.title3,
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "Core clocks (small · big · prime)",
+            text = stringResource(R.string.telemetry_clocks_label),
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -446,18 +479,19 @@ private fun TelemetryCard(telemetry: Live.Telemetry) {
     }
 }
 
-private fun deg(value: Float): String = if (value.isNaN()) "—" else String.format(Locale.US, "%.0f °C", value)
+@Composable
+private fun deg(value: Float): String = if (value.isNaN()) "—" else stringResource(R.string.temperature_format, value)
 
+@Composable
 private fun powerText(t: Live.Telemetry): String {
     val power =
-        if (t.watts.isNaN()) {
-            ""
-        } else if (t.plugged) {
-            String.format(Locale.US, "Charging %.1f W", kotlin.math.abs(t.watts))
-        } else {
-            String.format(Locale.US, "Using %.1f W", kotlin.math.abs(t.watts))
+        when {
+            t.watts.isNaN() -> ""
+            t.plugged -> stringResource(R.string.power_charging, kotlin.math.abs(t.watts))
+            else -> stringResource(R.string.power_using, kotlin.math.abs(t.watts))
         }
-    return (if (t.batteryPct >= 0) "${t.batteryPct} %  ·  " else "") + power
+    if (t.batteryPct < 0) return power
+    return stringResource(R.string.battery_percent, t.batteryPct) + "  ·  " + power
 }
 
 @Composable
@@ -481,8 +515,8 @@ private fun ProfilesCard(state: AppState) {
             val active = s.available && s.profileId == i
             val tag = profileTag(i, s, st)
             RadioButtonPreference(
-                title = Profiles.NAMES[i],
-                summary = PROFILE_DESC[i],
+                title = stringResource(Profiles.nameRes(i)),
+                summary = stringResource(PROFILE_DESC_RES[i]),
                 selected = i == choiceIdx,
                 onClick = { state.selectProfile(i) },
                 startAction = {
@@ -516,6 +550,7 @@ private fun ProfilesCard(state: AppState) {
     }
 }
 
+@Composable
 private fun profileTag(
     index: Int,
     s: Profiles.Status,
@@ -531,30 +566,30 @@ private fun profileTag(
     return if (active) {
         when {
             gameActive && index == targetIdx -> {
-                "Active now • Game"
+                stringResource(R.string.tag_active_game)
             }
 
             ruleActive && index == targetIdx -> {
-                "Active now • " + if (st.rule == "low") "Low battery" else "Night"
+                stringResource(if (st.rule == "low") R.string.tag_active_low else R.string.tag_active_night)
             }
 
             st.paused && index == targetIdx -> {
-                "Active now • Manual"
+                stringResource(R.string.tag_active_manual)
             }
 
             s.drift -> {
-                "Active now • Drift"
+                stringResource(R.string.tag_active_drift)
             }
 
             else -> {
-                "Active now"
+                stringResource(R.string.tag_active_now)
             }
         }
     } else if (choice) {
         if (gameActive || st.rule.isNotEmpty()) {
-            if (st.paused && !gameActive) "Your choice (rule paused)" else "Your choice"
+            stringResource(if (st.paused && !gameActive) R.string.tag_your_choice_paused else R.string.tag_your_choice)
         } else {
-            "Selected"
+            stringResource(R.string.tag_selected)
         }
     } else {
         ""
@@ -575,33 +610,91 @@ private fun AutomationCard(
             .fillMaxWidth(),
     ) {
         SwitchPreference(
-            title = "Gaming while playing",
-            summary = "Uses the Gaming profile while a game is on screen, then returns to your profile.",
+            title = stringResource(R.string.automation_game_title),
+            summary = stringResource(R.string.automation_game_summary),
             checked = st.gameAuto,
             onCheckedChange = { onToggle(Automation.K_GAME_AUTO, it) },
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
         SwitchPreference(
-            title = "Battery when low",
-            summary = "Below 20 % and not charging, Battery is used until you plug in.",
+            title = stringResource(R.string.automation_low_title),
+            summary = stringResource(R.string.automation_low_summary),
             checked = st.lowRule,
             onCheckedChange = { onToggle(Automation.K_RULE_LOW, it) },
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
         SwitchPreference(
-            title = "Battery at night",
-            summary = "From 00:00 to 07:00.",
+            title = stringResource(R.string.automation_night_title),
+            summary = stringResource(R.string.automation_night_summary),
             checked = st.nightRule,
             onCheckedChange = { onToggle(Automation.K_RULE_NIGHT, it) },
         )
         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
         SwitchPreference(
-            title = "144 Hz in games",
-            summary = "Games run at the panel's highest refresh rate, everything else keeps your setting.",
+            title = stringResource(R.string.automation_144_title),
+            summary = stringResource(R.string.automation_144_summary),
             checked = st.game144,
             onCheckedChange = { onToggle(Automation.K_GAME_144, it) },
         )
     }
+}
+
+@Composable
+private fun LanguageCard(
+    state: AppState,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier =
+        Modifier
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 12.dp)
+            .fillMaxWidth(),
+    ) {
+        ArrowPreference(
+            title = stringResource(R.string.app_language),
+            summary = stringResource(languageLabelRes(state.appLanguage)),
+            onClick = onClick,
+        )
+    }
+}
+
+private fun languageLabelRes(language: AppLanguage): Int = when (language) {
+    AppLanguage.SYSTEM -> R.string.language_follow_system
+    AppLanguage.SIMPLIFIED_CHINESE -> R.string.language_simplified_chinese
+    AppLanguage.ENGLISH -> R.string.language_english
+}
+
+@Composable
+private fun LanguageDialogHost(
+    show: Boolean,
+    state: AppState,
+    onDismiss: () -> Unit,
+) {
+    val options = listOf(AppLanguage.SYSTEM, AppLanguage.SIMPLIFIED_CHINESE, AppLanguage.ENGLISH)
+    OverlayDialog(
+        show = show,
+        title = stringResource(R.string.app_language),
+        onDismissRequest = onDismiss,
+        content = {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                options.forEachIndexed { index, option ->
+                    if (index > 0) {
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    }
+                    RadioButtonPreference(
+                        title = stringResource(languageLabelRes(option)),
+                        selected = state.appLanguage == option,
+                        onClick = {
+                            state.selectLanguage(option)
+                            onDismiss()
+                        },
+                        radioButtonLocation = RadioButtonLocation.End,
+                    )
+                }
+            }
+        },
+    )
 }
 
 @Composable
@@ -620,20 +713,20 @@ private fun ErrorDialogHost(state: AppState) {
             ) {
                 if (dialog?.rootIssue == true) {
                     TextButton(
-                        text = "Close",
+                        text = stringResource(R.string.dialog_close),
                         onClick = { state.dismissErrorDialog() },
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(20.dp))
                     TextButton(
-                        text = "Open BakaSU",
+                        text = stringResource(R.string.dialog_open_baka),
                         onClick = { state.openRootFromDialog() },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.textButtonColorsPrimary(),
                     )
                 } else {
                     TextButton(
-                        text = "OK",
+                        text = stringResource(R.string.dialog_ok),
                         onClick = { state.dismissErrorDialog() },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.textButtonColorsPrimary(),

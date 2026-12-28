@@ -42,6 +42,8 @@ In version 2.0, the app is rewritten in Kotlin + Jetpack Compose with the
     the game stays on screen.
   - Uses a 15-minute persisted `JobScheduler` job, battery/power broadcasts and a 00:00/07:00
     alarm — no polling daemons. (Run check never reschedules the running job.)
+- **Languages**: English and Simplified Chinese, with an in-app language setting (follow
+  system, 简体中文, English).
 - **Quick Settings tiles**: Battery, Balanced, Performance, Gaming. Add them from the QS edit
   panel. Clicking a tile selects that profile.
 - **Other ROMs / portability**:

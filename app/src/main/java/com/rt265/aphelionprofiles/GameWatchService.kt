@@ -19,8 +19,12 @@ class GameWatchService : Service() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
         if (nm != null) {
-            val ch = NotificationChannel(CHANNEL, "Game detection", NotificationManager.IMPORTANCE_LOW)
-            ch.description = "Watches for games to switch the kernel profile"
+            val ch = NotificationChannel(
+                CHANNEL,
+                getString(R.string.notification_channel_name),
+                NotificationManager.IMPORTANCE_LOW,
+            )
+            ch.description = getString(R.string.notification_channel_description)
             ch.setShowBadge(false)
             nm.createNotificationChannel(ch)
         }
@@ -37,7 +41,7 @@ class GameWatchService : Service() {
                 .Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_t_tile)
                 .setContentTitle(getString(R.string.app_name))
-                .setContentText("Game profile automation active")
+                .setContentText(getString(R.string.notification_text))
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .setShowWhen(false)

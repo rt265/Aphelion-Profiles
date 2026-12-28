@@ -235,7 +235,7 @@ internal object Automation {
             if (s.available) {
                 val idx = Profiles.index(st.target)
                 if (idx >= 0 && (s.profileId != idx || s.drift)) {
-                    val r = Profiles.apply(idx, false)
+                    val r = Profiles.apply(app, idx, false)
                     Log.d(TAG, "auto check -> ${st.target} (${st.reason}): ${r.message}")
                 }
             }
@@ -265,7 +265,7 @@ internal object Automation {
             if (s.available) {
                 val idx = Profiles.index(st.target)
                 if (idx >= 0 && (s.profileId != idx || s.drift || !handoff)) {
-                    val r = Profiles.apply(idx, false)
+                    val r = Profiles.apply(app, idx, false)
                     Log.d(
                         TAG,
                         "restore -> ${st.target} (was ${s.profileName}, drift=${s.drift}): ${r.message}",

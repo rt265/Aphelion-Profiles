@@ -33,7 +33,7 @@ abstract class ProfileTile : TileService() {
                 Automation.migrateIfNeeded(app)
                 Automation.setChoice(app, Profiles.IDS[target])
                 val st = Automation.evaluate(app, true)
-                Profiles.apply(Profiles.index(st.target), false)
+                Profiles.apply(app, Profiles.index(st.target), false)
             } catch (_: Throwable) {
             }
             H.post {
@@ -47,7 +47,7 @@ abstract class ProfileTile : TileService() {
         try {
             val tile = qsTile
             if (tile != null) {
-                tile.subtitle = "Applying…"
+                tile.subtitle = getString(R.string.tile_applying)
                 tile.updateTile()
             }
         } catch (_: Throwable) {
@@ -66,21 +66,21 @@ abstract class ProfileTile : TileService() {
             val choice = choiceIdx == me
             val sub =
                 if (!s.available) {
-                    "Unavailable"
+                    getString(R.string.tile_unavailable)
                 } else if (active) {
                     if (s.drift) {
-                        "Drift — open app"
+                        getString(R.string.tile_drift)
                     } else if (st.rule.isNotEmpty() && !st.paused) {
-                        if (st.rule == "low") "Low battery" else "Night"
+                        getString(if (st.rule == "low") R.string.tile_low_battery else R.string.tile_night)
                     } else {
-                        "Active"
+                        getString(R.string.tile_active)
                     }
                 } else if (choice) {
-                    if (st.rule.isEmpty()) "Selected" else "Your choice"
+                    getString(if (st.rule.isEmpty()) R.string.tile_selected else R.string.tile_your_choice)
                 } else {
-                    "Off"
+                    getString(R.string.tile_off)
                 }
-            tile.label = Profiles.NAMES[me]
+            tile.label = getString(Profiles.nameRes(me))
             tile.subtitle = sub
             tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             tile.updateTile()

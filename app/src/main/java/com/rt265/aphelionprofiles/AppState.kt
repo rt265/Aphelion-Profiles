@@ -48,6 +48,7 @@ internal class AppState(
     var applyTone by mutableStateOf(ApplyTone.NEUTRAL)
     var errorDialog by mutableStateOf<ErrorDialog?>(null)
     var message by mutableStateOf<String?>(null)
+    var appLanguage by mutableStateOf(AppLanguage.current(context))
     val kernel: String = kernelVersion()
 
     private var pendingInitialSync = false
@@ -55,6 +56,11 @@ internal class AppState(
     private var migrationDone = false
     private var refreshing = false
     private var rootCheckJob: Job? = null
+
+    fun selectLanguage(language: AppLanguage) {
+        language.apply(context)
+        appLanguage = language
+    }
 
     fun onResume() {
         Automation.syncGameWatch(context)
@@ -117,7 +123,7 @@ internal class AppState(
                                     // Run once after migration / a first root grant: it also
                                     // disables the legacy ROM script's automation and syncs
                                     // persist.sys.oneuix.kprofile.
-                                    syncResult = Profiles.apply(idx, false)
+                                    syncResult = Profiles.apply(context, idx, false)
                                     didSync = true
                                 }
                             } catch (_: Throwable) {
@@ -138,7 +144,7 @@ internal class AppState(
                     applyTone = if (syncResult.ok) ApplyTone.OK else ApplyTone.ERROR
                     if (!syncResult.ok) showApplyError(syncResult)
                 } else if (result.didSync) {
-                    applyStatus = "Profile synced"
+                    applyStatus = context.getString(R.string.profile_synced)
                     applyTone = ApplyTone.OK
                 }
                 refresh()
@@ -150,7 +156,7 @@ internal class AppState(
         scope.launch {
             val s = withContext(Dispatchers.IO) { Profiles.readStatus() }
             if (!s.available) {
-                message = "Kernel interface /sys/kernel/aphelion_profile not found"
+                message = context.getString(R.string.snackbar_kernel_interface_missing)
                 return@launch
             }
             val st =
@@ -161,7 +167,14 @@ internal class AppState(
                 }
             if (busy) return@launch
             val target = Profiles.index(st.target)
-            applyTarget(target, false, "Applying ${Profiles.NAMES[target.coerceAtLeast(0)]}…")
+            applyTarget(
+                target,
+                false,
+                context.getString(
+                    R.string.applying_profile,
+                    context.getString(Profiles.nameRes(target.coerceAtLeast(0))),
+                ),
+            )
         }
     }
 
@@ -171,7 +184,14 @@ internal class AppState(
             val st = withContext(Dispatchers.IO) { Automation.evaluate(context, true) }
             val target = Profiles.index(st.target)
             if (target >= 0) {
-                applyTarget(target, true, "Re-applying ${Profiles.NAMES[target]}…")
+                applyTarget(
+                    target,
+                    true,
+                    context.getString(
+                        R.string.reapplying_profile,
+                        context.getString(Profiles.nameRes(target)),
+                    ),
+                )
             }
         }
     }
@@ -187,7 +207,7 @@ internal class AppState(
         applyTone = ApplyTone.NEUTRAL
         refresh()
         scope.launch {
-            val r = withContext(Dispatchers.IO) { Profiles.apply(idx, force) }
+            val r = withContext(Dispatchers.IO) { Profiles.apply(context, idx, force) }
             busy = false
             applyStatus = r.message
             applyTone = if (r.ok) ApplyTone.OK else ApplyTone.ERROR
@@ -207,7 +227,9 @@ internal class AppState(
         }
         errorDialog =
             ErrorDialog(
-                title = if (r.rootIssue) "Root permission needed" else "Could not apply",
+                title = context.getString(
+                    if (r.rootIssue) R.string.dialog_root_needed_title else R.string.dialog_apply_failed_title,
+                ),
                 message = r.message,
                 rootIssue = r.rootIssue,
             )
@@ -228,7 +250,7 @@ internal class AppState(
 
     fun onRootClick() {
         if (rootChecked && rootOk) {
-            message = "Root is ready (KernelSU)"
+            message = context.getString(R.string.snackbar_root_ready)
         } else {
             openRootManager()
         }
@@ -252,7 +274,7 @@ internal class AppState(
             } catch (_: Throwable) {
             }
         }
-        message = "Open your KernelSU/BakaSU manager and enable superuser for Aphelion Profiles."
+        message = context.getString(R.string.snackbar_open_manager)
     }
 
     fun setRule(

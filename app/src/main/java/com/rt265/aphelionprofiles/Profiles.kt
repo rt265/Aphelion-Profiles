@@ -1,5 +1,6 @@
 package com.rt265.aphelionprofiles
 
+import android.content.Context
 import java.io.ByteArrayOutputStream
 import java.io.FileInputStream
 import java.io.IOException
@@ -13,7 +14,15 @@ internal object Profiles {
     const val STATUS = "$DIR/status"
 
     val IDS = listOf("battery", "balanced", "performance", "gaming")
-    val NAMES = listOf("Battery", "Balanced", "Performance", "Gaming")
+    private val NAME_RES =
+        intArrayOf(
+            R.string.profile_battery,
+            R.string.profile_balanced,
+            R.string.profile_performance,
+            R.string.profile_gaming,
+        )
+
+    fun nameRes(idx: Int): Int = NAME_RES[idx]
 
     // Values from kernel/aphelion_profile.c profile_table[].
     val PELT = listOf(1, 2, 4, 4)
@@ -188,17 +197,16 @@ internal object Profiles {
      * legacy root script's own automation is disabled to avoid overriding us.
      */
     fun apply(
+        context: Context,
         idx: Int,
         force: Boolean,
     ): ApplyResult {
         if (idx < 0 || idx >= IDS.size) {
-            return ApplyResult(message = "Unknown profile")
+            return ApplyResult(message = context.getString(R.string.apply_unknown_profile))
         }
         val before = readStatus()
         if (!before.available) {
-            return ApplyResult(
-                message = "Kernel interface not found: /sys/kernel/aphelion_profile (Aphelion v1.9+ required).",
-            )
+            return ApplyResult(message = context.getString(R.string.apply_kernel_missing))
         }
         val target = IDS[idx]
         val needForce = force || (before.profileId == idx && before.drift)
@@ -229,25 +237,29 @@ internal object Profiles {
         if (r.error != null) {
             return ApplyResult(
                 rootIssue = true,
-                message = "Root is not available (${r.error}). Open BakaSU Manager -> Superuser, enable Aphelion Profiles, then try again.",
+                message = context.getString(R.string.apply_root_unavailable, r.error),
             )
         }
         if (r.timedOut) {
             return ApplyResult(
                 rootIssue = true,
-                message = "Waiting for root timed out. Grant superuser to Aphelion Profiles in BakaSU Manager, then try again.",
+                message = context.getString(R.string.apply_root_timeout),
             )
         }
         if (r.code != 0 || !r.out.contains("__KP_APPLIED__")) {
             return if (r.out.contains("__KP_WRITE_FAILED__") || r.code == 12) {
                 ApplyResult(
                     rootIssue = true,
-                    message = "Root shell could not write $MODE. Check that superuser is enabled for Aphelion Profiles.",
+                    message = context.getString(R.string.apply_write_failed, MODE),
                 )
             } else {
-                ApplyResult(
-                    message = "Apply failed (exit ${r.code})" + if (r.out.isEmpty()) "" else ": ${tail(r.out)}",
-                )
+                val message =
+                    if (r.out.isEmpty()) {
+                        context.getString(R.string.apply_failed_exit, r.code)
+                    } else {
+                        context.getString(R.string.apply_failed_exit_detail, r.code, tail(r.out))
+                    }
+                ApplyResult(message = message)
             }
         }
         try {
@@ -257,19 +269,26 @@ internal object Profiles {
         }
         val after = readStatus()
         if (after.profileId != idx) {
+            val currentName =
+                if (after.profileId in IDS.indices) {
+                    context.getString(NAME_RES[after.profileId])
+                } else {
+                    after.profileName.ifEmpty { "?" }
+                }
             return ApplyResult(
                 status = after,
-                message = "Kernel did not accept the profile (current: ${after.profileName.ifEmpty { "?" }})",
+                message = context.getString(R.string.apply_not_accepted, currentName),
             )
         }
+        val selectedName = context.getString(NAME_RES[idx])
         return ApplyResult(
             ok = true,
             status = after,
             message =
             if (after.drift) {
-                "Selected ${NAMES[idx]}, but live values are still being overridden"
+                context.getString(R.string.apply_selected_drift, selectedName)
             } else {
-                "Selected ${NAMES[idx]}"
+                context.getString(R.string.apply_selected, selectedName)
             },
         )
     }
