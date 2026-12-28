@@ -60,6 +60,8 @@ In version 2.0, The UI would be rewrite with [Miuix](https://github.com/compose-
 
 ## Build
 
+We recommand installing [mise](https://mise.jdx.dev/) to manage your development environment in CLI.
+
 ## Install
 
 Download the APK file in [GitHub Releases](https://github.com/rt265/Aphelion-Profiles/releases).
