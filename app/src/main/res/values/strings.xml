@@ -1,8 +1,113 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Aphelion Profiles</string>
+
     <string name="profile_battery">Battery</string>
     <string name="profile_balanced">Balanced</string>
     <string name="profile_performance">Performance</string>
     <string name="profile_gaming">Gaming</string>
+
+    <string name="profile_desc_battery" formatted="false">Slower clock ramp (PELT 32 ms), vfs 80, 30 s vmstat &amp; writeback. sugov margins 10/15/18 %, GED DCS on.</string>
+    <string name="profile_desc_balanced" formatted="false">Kernel default. PELT 16 ms, vfs 50, 20 s vmstat, 15 s writeback. Margins 15/20/23 %, GED DCS on.</string>
+    <string name="profile_desc_performance" formatted="false">Fast ramp (PELT 8 ms), vfs 35, 5 s writeback. Margins 20/23/25 %, GED DCS off.</string>
+    <string name="profile_desc_gaming" formatted="false">Max ramp and margins (PELT 8 ms, 25/25/25 %), vfs 25, 5 s writeback. Margins max, GED DCS off.</string>
+
+    <string name="top_bar_subtitle">Kernel %1$s  ·  native profiles</string>
+    <string name="root_checking">Root: checking…</string>
+    <string name="root_ready">Root: ready (KernelSU)  ·  tap to manage</string>
+    <string name="root_not_granted">Root: not granted  ·  tap to open BakaSU Manager</string>
+
+    <string name="section_running_now">Running now</string>
+    <string name="status_kernel_missing_title">Kernel interface not found</string>
+    <string name="status_kernel_missing_note">This app needs Aphelion kernel v1.9+ with /sys/kernel/aphelion_profile.</string>
+    <string name="status_title_game">%1$s • Game</string>
+    <string name="status_title_low">%1$s • Low battery</string>
+    <string name="status_title_night">%1$s • Night</string>
+    <string name="status_title_manual">%1$s • Manual</string>
+    <string name="status_title_drift">%1$s • Drift</string>
+    <string name="status_note_back_game">Back to %1$s when you leave the game.</string>
+    <string name="status_note_switching_gaming">Switching to %1$s (game on screen)…</string>
+    <string name="status_note_back_charge">Back to %1$s when you charge or go above 20 %%.</string>
+    <string name="status_note_back_morning">Back to %1$s at 07:00.</string>
+    <string name="status_note_switching_low">Switching to %1$s (low battery)…</string>
+    <string name="status_note_switching_night">Switching to %1$s (night)…</string>
+    <string name="status_note_paused_low">A low-battery rule is active; your pick wins until the rule ends.</string>
+    <string name="status_note_paused_night">A night rule is active; your pick wins until the rule ends.</string>
+    <string name="status_note_native_active">Native kernel profile active.</string>
+    <string name="status_note_overridden">" Another tweaker/script has overridden the live values."</string>
+    <string name="status_knobs">PELT ×%1$d (%2$s)  ·  vfs_cache_pressure %3$d\nvmstat %4$d s  ·  dirty_writeback %5$s  ·  pelt_rc %6$d</string>
+    <string name="status_drift_expected">Expected for %1$s:  PELT ×%2$d (%3$s), vfs %4$d, vmstat %5$d s, dirty %6$s. Tap Re-apply to restore.</string>
+    <string name="reapply_profile">Re-apply profile</string>
+
+    <string name="section_right_now">Right now</string>
+    <string name="telemetry_temps">CPU %1$s     Battery %2$s</string>
+    <string name="telemetry_clocks_label">Core clocks (small · big · prime)</string>
+    <string name="temperature_format">%1$.0f °C</string>
+    <string name="power_charging">Charging %1$.1f W</string>
+    <string name="power_using">Using %1$.1f W</string>
+    <string name="battery_percent">%1$d %%</string>
+
+    <string name="section_profile">Profile</string>
+    <string name="tag_active_now">Active now</string>
+    <string name="tag_active_game">Active now • Game</string>
+    <string name="tag_active_low">Active now • Low battery</string>
+    <string name="tag_active_night">Active now • Night</string>
+    <string name="tag_active_manual">Active now • Manual</string>
+    <string name="tag_active_drift">Active now • Drift</string>
+    <string name="tag_selected">Selected</string>
+    <string name="tag_your_choice">Your choice</string>
+    <string name="tag_your_choice_paused">Your choice (rule paused)</string>
+
+    <string name="section_automation">Automation</string>
+    <string name="automation_game_title">Gaming while playing</string>
+    <string name="automation_game_summary">Uses the Gaming profile while a game is on screen, then returns to your profile.</string>
+    <string name="automation_low_title">Battery when low</string>
+    <string name="automation_low_summary" formatted="false">Below 20 % and not charging, Battery is used until you plug in.</string>
+    <string name="automation_night_title">Battery at night</string>
+    <string name="automation_night_summary">From 00:00 to 07:00.</string>
+    <string name="automation_144_title">144 Hz in games</string>
+    <string name="automation_144_summary">Games run at the panel\'s highest refresh rate, everything else keeps your setting.</string>
+
+    <string name="section_language">Language</string>
+    <string name="app_language">App language</string>
+    <string name="language_follow_system">Follow system</string>
+    <string name="language_simplified_chinese">Simplified Chinese</string>
+    <string name="language_english">English</string>
+
+    <string name="dialog_root_needed_title">Root permission needed</string>
+    <string name="dialog_apply_failed_title">Could not apply</string>
+    <string name="dialog_open_baka">Open BakaSU</string>
+    <string name="dialog_close">Close</string>
+    <string name="dialog_ok">OK</string>
+    <string name="snackbar_root_ready">Root is ready (KernelSU)</string>
+    <string name="snackbar_open_manager">Open your KernelSU/BakaSU manager and enable superuser for Aphelion Profiles.</string>
+    <string name="snackbar_kernel_interface_missing">Kernel interface /sys/kernel/aphelion_profile not found</string>
+    <string name="profile_synced">Profile synced</string>
+    <string name="applying_profile">Applying %1$s…</string>
+    <string name="reapplying_profile">Re-applying %1$s…</string>
+
+    <string name="apply_unknown_profile">Unknown profile</string>
+    <string name="apply_kernel_missing">Kernel interface not found: /sys/kernel/aphelion_profile (Aphelion v1.9+ required).</string>
+    <string name="apply_root_unavailable">Root is not available (%1$s). Open BakaSU Manager -&gt; Superuser, enable Aphelion Profiles, then try again.</string>
+    <string name="apply_root_timeout">Waiting for root timed out. Grant superuser to Aphelion Profiles in BakaSU Manager, then try again.</string>
+    <string name="apply_write_failed">Root shell could not write %1$s. Check that superuser is enabled for Aphelion Profiles.</string>
+    <string name="apply_failed_exit">Apply failed (exit %1$d)</string>
+    <string name="apply_failed_exit_detail">Apply failed (exit %1$d): %2$s</string>
+    <string name="apply_not_accepted">Kernel did not accept the profile (current: %1$s)</string>
+    <string name="apply_selected_drift">Selected %1$s, but live values are still being overridden</string>
+    <string name="apply_selected">Selected %1$s</string>
+
+    <string name="tile_applying">Applying…</string>
+    <string name="tile_unavailable">Unavailable</string>
+    <string name="tile_drift">Drift — open app</string>
+    <string name="tile_low_battery">Low battery</string>
+    <string name="tile_night">Night</string>
+    <string name="tile_active">Active</string>
+    <string name="tile_selected">Selected</string>
+    <string name="tile_your_choice">Your choice</string>
+    <string name="tile_off">Off</string>
+
+    <string name="notification_channel_name">Game detection</string>
+    <string name="notification_channel_description">Watches for games to switch the kernel profile</string>
+    <string name="notification_text">Game profile automation active</string>
 </resources>

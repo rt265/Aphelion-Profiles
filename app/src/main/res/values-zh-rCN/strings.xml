@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aphelion Profiles</string>
+
+    <string name="profile_battery">省电</string>
+    <string name="profile_balanced">均衡</string>
+    <string name="profile_performance">性能</string>
+    <string name="profile_gaming">游戏</string>
+
+    <string name="profile_desc_battery" formatted="false">时钟升频较慢（PELT 32 ms），vfs 80，30 秒 vmstat 与回写。sugov 边距 10/15/18 %，GED DCS 开启。</string>
+    <string name="profile_desc_balanced" formatted="false">内核默认配置。PELT 16 ms，vfs 50，20 秒 vmstat，15 秒回写。边距 15/20/23 %，GED DCS 开启。</string>
+    <string name="profile_desc_performance" formatted="false">快速升频（PELT 8 ms），vfs 35，5 秒回写。边距 20/23/25 %，GED DCS 关闭。</string>
+    <string name="profile_desc_gaming" formatted="false">最高升频与边距（PELT 8 ms，25/25/25 %），vfs 25，5 秒回写。边距最大，GED DCS 关闭。</string>
+
+    <string name="top_bar_subtitle">内核 %1$s  ·  原生配置</string>
+    <string name="root_checking">Root：检查中…</string>
+    <string name="root_ready">Root：已就绪（KernelSU）  ·  点击管理</string>
+    <string name="root_not_granted">Root：未授权  ·  点击打开 BakaSU 管理器</string>
+
+    <string name="section_running_now">当前运行</string>
+    <string name="status_kernel_missing_title">未找到内核接口</string>
+    <string name="status_kernel_missing_note">此应用需要 Aphelion v1.9+ 内核及 /sys/kernel/aphelion_profile。</string>
+    <string name="status_title_game">%1$s · 游戏</string>
+    <string name="status_title_low">%1$s · 低电量</string>
+    <string name="status_title_night">%1$s · 夜间</string>
+    <string name="status_title_manual">%1$s · 手动</string>
+    <string name="status_title_drift">%1$s · 漂移</string>
+    <string name="status_note_back_game">退出游戏后恢复为 %1$s。</string>
+    <string name="status_note_switching_gaming">正在切换到 %1$s（游戏在前台）…</string>
+    <string name="status_note_back_charge">充电或电量高于 20 %% 后恢复为 %1$s。</string>
+    <string name="status_note_back_morning">07:00 后恢复为 %1$s。</string>
+    <string name="status_note_switching_low">正在切换到 %1$s（低电量）…</string>
+    <string name="status_note_switching_night">正在切换到 %1$s（夜间）…</string>
+    <string name="status_note_paused_low">低电量规则已生效；在规则结束前，你的手动选择优先。</string>
+    <string name="status_note_paused_night">夜间规则已生效；在规则结束前，你的手动选择优先。</string>
+    <string name="status_note_native_active">原生内核配置已生效。</string>
+    <string name="status_note_overridden">其他调节工具或脚本覆盖了实时值。</string>
+    <string name="status_knobs">PELT ×%1$d (%2$s)  ·  vfs_cache_pressure %3$d\nvmstat %4$d s  ·  dirty_writeback %5$s  ·  pelt_rc %6$d</string>
+    <string name="status_drift_expected">%1$s 的预期值：PELT ×%2$d（%3$s），vfs %4$d，vmstat %5$d s，dirty %6$s。点击“重新应用”恢复。</string>
+    <string name="reapply_profile">重新应用</string>
+
+    <string name="section_right_now">实时状态</string>
+    <string name="telemetry_temps">CPU %1$s     电池 %2$s</string>
+    <string name="telemetry_clocks_label">核心频率（小核 · 大核 · 超大核）</string>
+    <string name="temperature_format">%1$.0f °C</string>
+    <string name="power_charging">充电 %1$.1f W</string>
+    <string name="power_using">耗电 %1$.1f W</string>
+    <string name="battery_percent">%1$d %%</string>
+
+    <string name="section_profile">性能配置</string>
+    <string name="tag_active_now">当前生效</string>
+    <string name="tag_active_game">当前生效 · 游戏</string>
+    <string name="tag_active_low">当前生效 · 低电量</string>
+    <string name="tag_active_night">当前生效 · 夜间</string>
+    <string name="tag_active_manual">当前生效 · 手动</string>
+    <string name="tag_active_drift">当前生效 · 漂移</string>
+    <string name="tag_selected">已选择</string>
+    <string name="tag_your_choice">你的选择</string>
+    <string name="tag_your_choice_paused">你的选择（规则已暂停）</string>
+
+    <string name="section_automation">自动化</string>
+    <string name="automation_game_title">游戏时启用游戏配置</string>
+    <string name="automation_game_summary">游戏显示在前台时使用游戏配置，退出后恢复为你的配置。</string>
+    <string name="automation_low_title">低电量时省电</string>
+    <string name="automation_low_summary" formatted="false">电量低于 20 % 且未充电时使用省电配置，直到插上电源。</string>
+    <string name="automation_night_title">夜间省电</string>
+    <string name="automation_night_summary">00:00 至 07:00。</string>
+    <string name="automation_144_title">游戏时 144 Hz</string>
+    <string name="automation_144_summary">游戏运行时使用屏幕支持的最高刷新率，其他场景保持你的设置。</string>
+
+    <string name="section_language">语言</string>
+    <string name="app_language">应用语言</string>
+    <string name="language_follow_system">跟随系统</string>
+    <string name="language_simplified_chinese">简体中文</string>
+    <string name="language_english">English</string>
+
+    <string name="dialog_root_needed_title">需要 Root 权限</string>
+    <string name="dialog_apply_failed_title">无法应用</string>
+    <string name="dialog_open_baka">打开 BakaSU</string>
+    <string name="dialog_close">关闭</string>
+    <string name="dialog_ok">确定</string>
+    <string name="snackbar_root_ready">Root 已就绪（KernelSU）</string>
+    <string name="snackbar_open_manager">请打开 KernelSU/BakaSU 管理器并为 Aphelion Profiles 启用超级用户权限。</string>
+    <string name="snackbar_kernel_interface_missing">未找到内核接口 /sys/kernel/aphelion_profile</string>
+    <string name="profile_synced">配置已同步</string>
+    <string name="applying_profile">正在应用 %1$s…</string>
+    <string name="reapplying_profile">正在重新应用 %1$s…</string>
+
+    <string name="apply_unknown_profile">未知配置</string>
+    <string name="apply_kernel_missing">未找到内核接口：/sys/kernel/aphelion_profile（需要 Aphelion v1.9+）。</string>
+    <string name="apply_root_unavailable">Root 不可用（%1$s）。请打开 BakaSU 管理器 -&gt; 超级用户，为 Aphelion Profiles 授权后重试。</string>
+    <string name="apply_root_timeout">等待 Root 授权超时。请在 BakaSU 管理器中为 Aphelion Profiles 授予超级用户权限后重试。</string>
+    <string name="apply_write_failed">Root Shell 无法写入 %1$s。请确认已为 Aphelion Profiles 启用超级用户权限。</string>
+    <string name="apply_failed_exit">应用失败（退出码 %1$d）</string>
+    <string name="apply_failed_exit_detail">应用失败（退出码 %1$d）：%2$s</string>
+    <string name="apply_not_accepted">内核未接受该配置（当前：%1$s）</string>
+    <string name="apply_selected_drift">已选择 %1$s，但实时值仍被覆盖</string>
+    <string name="apply_selected">已选择 %1$s</string>
+
+    <string name="tile_applying">正在应用…</string>
+    <string name="tile_unavailable">不可用</string>
+    <string name="tile_drift">漂移 — 打开应用</string>
+    <string name="tile_low_battery">低电量</string>
+    <string name="tile_night">夜间</string>
+    <string name="tile_active">生效中</string>
+    <string name="tile_selected">已选择</string>
+    <string name="tile_your_choice">你的选择</string>
+    <string name="tile_off">关闭</string>
+
+    <string name="notification_channel_name">游戏检测</string>
+    <string name="notification_channel_description">监听游戏并切换内核配置</string>
+    <string name="notification_text">游戏配置自动化运行中</string>
+</resources>

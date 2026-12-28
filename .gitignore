@@ -1,5 +1,9 @@
 # Build output and local signing material
 /build/
+/app/build/
+/.gradle/
+/.kotlin/
+/local.properties
 /signing/
 /AphelionProfiles.apk
 *.apk

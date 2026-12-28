@@ -11,6 +11,9 @@ This app is inspired by Kernel Profiles from XuxOne's MuktoX 1.0 ROM.
 
 > I maintained this app for my own use. It may be not stable.
 
+In version 2.0, the app is rewritten in Kotlin + Jetpack Compose with the
+[Miuix](https://github.com/compose-miuix-ui/miuix) UI library.
+
 ## What this app does
 
 - **Native profiles**: Battery / Balanced / Performance / Gaming. Writes
@@ -38,7 +41,8 @@ This app is inspired by Kernel Profiles from XuxOne's MuktoX 1.0 ROM.
   - A manual pick while a rule is active wins until that rule ends; game detection wins while
     the game stays on screen.
   - Uses a 15-minute persisted `JobScheduler` job, battery/power broadcasts and a 00:00/07:00
-    alarm — no polling daemons. (Run check never reschedules the running job.)
+    alarm — no polling daemons.
+- **Languages**: English and Simplified Chinese, with an in-app language setting.
 - **Quick Settings tiles**: Battery, Balanced, Performance, Gaming. Add them from the QS edit
   panel. Clicking a tile selects that profile.
 - **Other ROMs / portability**:
@@ -58,78 +62,25 @@ This app is inspired by Kernel Profiles from XuxOne's MuktoX 1.0 ROM.
 
 ## Build
 
-No Gradle dependencies; only Android SDK build-tools and a JDK are required.
+This project uses [mise](https://mise.jdx.dev/) to manage the development environment.
 
 ```bash
-cd ~/Aphelion-Profiles
-./build.sh
+ANDROID_SDK_ACCEPT_LICENSES=1 mise install
+mise run build
+mise run install
 ```
 
-The script defaults to the local Android SDK at
-`/mnt/c/Users/21727/AppData/Local/Android/Sdk` and NDK `28.2.13676358`; override with
-`ANDROID_SDK`, `ANDROID_BUILD_TOOLS`, `ANDROID_PLATFORM` or `ANDROID_NDK` if needed. It
-compiles the tiny `libkpwatch.so` property helper, generates `signing/debug.keystore` on
-first run, builds `build/AphelionProfiles.apk`, copies it to `AphelionProfiles.apk`, and
-verifies the signature (v3).
+`mise install` provides the full development tools. `mise run build` builds and signs
+`AphelionProfiles.apk`, `mise run install` installs it on the connected device, `mise run fmt`
+formats Kotlin sources with ktlint, and `mise run check` runs `ktlintCheck` and builds the
+release APK. The first build creates `signing/debug.keystore` if it is missing. A Gradle
+wrapper is also included for IDE use.
 
 ## Install
 
-```bash
-adb install -r AphelionProfiles.apk
-```
+Download the APK file in [GitHub Releases](https://github.com/rt265/Aphelion-Profiles/releases).
 
 Root is required only for applying a profile.
-
-## Source layout
-
-```
-app/src/main/
-  AndroidManifest.xml
-  java/com/rt265/aphelionprofiles/   # Java sources (framework-only, no AndroidX)
-  jni/kpwatch.c                      # Native sys.oneuiport.game_front reader
-  res/drawable/                      # Vector icons
-  res/values/strings.xml
-build.sh                             # NDK clang + aapt2 + javac + d8 + zipalign + apksigner
-docs/screenshot.png                  # UI preview
-```
-
-| File | Purpose |
-| --- | --- |
-| `app/src/main/java/.../Profiles.java` | Kernel sysfs parsing, profile table, drift detection, root apply script |
-| `app/src/main/java/.../Shell.java` | Process helper and KernelSU `su` invocation |
-| `app/src/main/java/.../Automation.java` | Rules, game auto, 144 Hz switch, prefs migration, boot restore, scheduling |
-| `app/src/main/java/.../GameDetect.java`, `GameWatchService.java`, `jni/kpwatch.c` | ROM `game_front` detection and foreground watcher |
-| `app/src/main/java/.../MainActivity.java` | Programmatic OneUI-style UI |
-| `app/src/main/java/.../ProfileTile.java` + 4 tile classes | Quick Settings tiles |
-| `app/src/main/java/.../BootReceiver.java`, `RestoreReceiver.java`, `RuleReceiver.java`, `AutomationJobService.java` | Restore and automation entry points |
-| `app/src/main/res/drawable/*.xml` | Vector icons (no external assets) |
-
-## Verification notes
-
-Verified on the tablet (TB375FC, Android 17, kernel `6.1.196-aphelion-v1.9.0+`) with BakaSU:
-
-- All four profiles applied through the UI; `/sys/kernel/aphelion_profile/status` and the
-  live sysctls matched the kernel table after each switch.
-- Boot restore tested via `MY_PACKAGE_REPLACED` and a real physical reboot: after boot the
-  kernel starts Balanced (with ROM-overridden values), then `BOOT_COMPLETED` restores
-  Performance within ~0.5 s (`restore -> performance (was balanced, drift=true)`), and the ROM
-  boot script later ran with matching Performance parameters without causing drift.
-- Game automation tested by toggling `sys.oneuiport.game_front`: `1` switched the kernel to
-  Gaming (PELT ×4 / vfs 25) and `0` returned to Performance within ~1.3 s; disabling the switch
-  stopped the watcher service and left the profile unchanged on `game_front=1`. After a
-  physical reboot and unlock, `BootReceiver` restored Performance and started the foreground
-  watcher (`game watch started (native=true)`).
-- 144 Hz switch wrote `persist.sys.oneuix.game_144=1`; the ROM profile log showed
-  `refresh 144` while `game_front=1` and restored `refresh 120` on `game_front=0`; toggling
-  the switch off cleared the property.
-- Fallback path tested by hiding `sys.oneuiport.game_front` and restarting the watcher: it
-  switched to `mode=usage-stats`, auto-granted `GET_USAGE_STATS` via root, and detected the
-  foreground package. The direct refresh-rate fallback is compiled in for ROMs without
-  `oneuiport_kprofile.sh` (not exercised on this ROM).
-- Night alarm scheduling/cancellation toggled and checked; JobScheduler keeps one pending job
-  with no scheduler warning spam.
-- Low-battery (<20 %) and 00:00–07:00 rule firing were exercised through state logic and alarm
-  scheduling rather than by draining the battery or changing the clock.
 
 ## License
 
